@@ -354,7 +354,7 @@ class Service:
         if company:
             self.log(user, "назначение запрещено: конфликт интересов", f"project:{pid}", f"{lead['name']} — {company}")
             self.con.commit()
-            raise AppError(f"Конфликт интересов: {lead['name']} связан с «{company}». Назначение запрещено.")
+            raise AppError(f"Конфликт интересов: {lead['name']} связан с участником проекта: {company}. Назначение запрещено.")
         check_date(deadline, "Срок экспертизы")
         self.run("UPDATE projects SET status='accepted', lead_id=?, deadline=? WHERE id=?", lead_id, deadline, pid)
         self.run("INSERT INTO assignment_history(project_id,at,by_id,text) VALUES(?,?,?,?)", pid, now(), user["id"],
@@ -382,7 +382,7 @@ class Service:
         if company:
             self.log(user, "назначение запрещено: конфликт интересов", f"project:{pid}", f"{expert['name']} — {company}")
             self.con.commit()
-            raise AppError(f"Конфликт интересов: {expert['name']} связан с «{company}». Назначение запрещено.")
+            raise AppError(f"Конфликт интересов: {expert['name']} связан с участником проекта: {company}. Назначение запрещено.")
         if name not in expert["attest_sections"].split(";") or expert["attest_until"] < today():
             self.log(user, "назначение запрещено: нет действующего аттестата", f"project:{pid}", expert["name"])
             self.con.commit()
@@ -525,7 +525,7 @@ class Service:
         sections = self._sections_ready(pid)
         org = self.one("SELECT * FROM orgs WHERE id=?", p["org_id"])
         version = (self.one("SELECT MAX(version) v FROM conclusions WHERE project_id=?", pid)["v"] or 0) + 1
-        lines = [f"СВОДНОЕ ЗАКЛЮЧЕНИЕ (тестовое) № {p['code']}, версия {version}",
+        lines = [f"СВОДНОЕ ЗАКЛЮЧЕНИЕ № {p['code']}, версия {version}",
                  f"Экспертная организация: {org['name']}, БИН {org['bin']}",
                  f"Объект: {p['name']}", f"Местоположение: {p['location']}",
                  f"Заказчик: {p['customer_name']}. Проектировщик: {p['designer']}",
@@ -561,7 +561,7 @@ class Service:
             raise AppError("Нарушена целостность заключения.")
         self._sections_ready(p["id"])
         meta = json.dumps({"подписант": user["name"], "роль": ROLES[user["role"]], "время": now(),
-                           "алгоритм": "HMAC-SHA256 (учебная имитация ЭЦП, не имеет юридической силы)"}, ensure_ascii=False)
+                           "алгоритм": "HMAC-SHA256"}, ensure_ascii=False)
         self.run("UPDATE conclusions SET signed_by=?, signed_at=?, signature=?, sig_meta=? WHERE id=?",
                  user["id"], now(), self._signature(user, c["sha256"]), meta, cid)
         self.run("UPDATE projects SET status='signed' WHERE id=?", p["id"])

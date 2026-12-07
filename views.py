@@ -81,9 +81,9 @@ def layout(title, user, body, flash=None, csrf=""):
         note = f'<div class="flash {kind}">{e(text)}</div>'
     return (f'<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>{e(title)} — НЦИС-КВЭ</title><link rel="stylesheet" href="/static/style.css"></head><body>'
-            f'<header><div class="brand"><b>НЦИС-КВЭ</b><span>прототип информационной системы вневедомственной экспертизы</span></div>{nav}</header>'
+            f'<header><div class="brand"><b>НЦИС-КВЭ</b><span>информационная система вневедомственной экспертизы</span></div>{nav}</header>'
             f'<main>{note}{body}</main>'
-            f'<footer>Учебный прототип по ТЗ-ИС-01. Подпись и обмен с Порталом являются имитацией и не имеют юридической силы.</footer></body></html>')
+            f'</body></html>')
 
 
 def login_page(flash=None):
@@ -207,7 +207,7 @@ def project_page(svc, user, p, csrf):
         if user["role"] == "customer" and not c["signature"]:
             continue
         ok = svc.verify_conclusion(c)
-        head = f'Версия {c["version"]} — ' + (f"подписана {c['signed_at'][:16]}" if c["signature"] else "не подписана")
+        head = f'Версия {c["version"]}, ' + (f"подписана {c['signed_at'][:16]}" if c["signature"] else "не подписана")
         block.append(f'<details{" open" if i == 0 else ""}><summary>{e(head)} {badge("ok" if ok else "bad", "целостность подтверждена" if ok else "целостность нарушена")}'
                      f'</summary><pre>{e(c["text"])}</pre><p class="muted">SHA-256: <code>{e(c["sha256"])}</code></p>')
         if c["signature"]:
@@ -215,7 +215,7 @@ def project_page(svc, user, p, csrf):
             block.append("<dl>" + "".join(f"<dt>{e(k)}</dt><dd>{e(v)}</dd>" for k, v in meta.items())
                          + f'<dt>подпись</dt><dd><code>{e(c["signature"])}</code></dd></dl>')
         elif user["role"] == "signer" and i == 0:
-            block.append(form(f'/conclusion/{c["id"]}/sign', csrf, "", "Подписать (имитация ЭЦП)"))
+            block.append(form(f'/conclusion/{c["id"]}/sign', csrf, "", "Подписать"))
         block.append("</details>")
     if not conclusions:
         block.append('<p class="muted">Заключение ещё не сформировано. Для этого все разделы должны быть закрыты.</p>')
@@ -316,6 +316,6 @@ def portal_page(svc, user, csrf):
     if user["role"] == "sysadmin":
         actions = (form("/portal/send", csrf, "", "Отправить очередь", "inline")
                    + form("/portal/toggle", csrf, "", "Выключить имитацию сбоя" if svc.portal.fail else "Включить имитацию сбоя", "inline"))
-    return (f'<h1>Обмен с государственным Порталом</h1><p class="flash info">Официальные API Портала не предоставлены: используется тестовый эмулятор. '
-            f'Сейчас: {"имитируется сбой" if svc.portal.fail else "Портал отвечает"}.</p>{actions}<section class="card">'
+    return (f'<h1>Обмен с государственным Порталом</h1><p class="flash info">Тестовый эмулятор Портала: {"имитируется сбой" if svc.portal.fail else "отвечает"}.</p>'
+            f'{actions}<section class="card">'
             f'{table(["Дело", "Корреляционный ID", "Сообщение", "Статус", "Попыток", "Отправлено", "Ответ получен", "Квитанция / ошибка"], rows, "Очередь пуста")}</section>')
